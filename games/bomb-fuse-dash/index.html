@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BOMB FUSE DASH — 20s Prototype</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- タイトルオーバーレイ -->
+    <div id="menu-overlay" class="overlay active">
+      <div class="header-badge">20-SECOND ACTION PUZZLE</div>
+      <h1 class="main-title">BOMB FUSE DASH</h1>
+      <p class="subtitle">
+        上から迫る敵に突破される前に<strong>導火線を繋ぎ</strong>、<br>
+        <strong>上スワイプで爆弾を投げつけて吹き飛ばせ！</strong>
+      </p>
+
+      <div class="how-to-box">
+        <div class="how-step">
+          <span class="step-num">1</span>
+          <span>火元から金具をなぞって爆弾まで<strong>カチカチ繋ぐ</strong></span>
+        </div>
+        <div class="how-step">
+          <span class="step-num">2</span>
+          <span>繋がったら<strong>迫る敵の方向へ上スワイプ</strong>で爆弾を投げる！</span>
+        </div>
+        <div class="how-step">
+          <span class="step-num">3</span>
+          <span>時間経過で火も敵も加速！防衛ラインを越えられたら大ピンチ！</span>
+        </div>
+      </div>
+
+      <div class="best-banner" id="best-display">BEST SCORE: 0</div>
+      <button id="btn-start" class="primary-btn start-btn">START (20s)</button>
+      <div class="footer-hint">PCマウス / スマホタッチ両対応 ・ 音声が出ます</div>
+    </div>
+
+    <!-- HUD (プレイ中のみ表示) -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-left">
+        <button id="btn-back" class="icon-btn" title="タイトルに戻る">✕</button>
+        <div class="combo-pill hidden" id="hud-combo">0 CHAIN</div>
+      </div>
+      <div class="hud-center">
+        <div class="timer-box" id="hud-timer">20.0</div>
+      </div>
+      <div class="hud-right">
+        <div class="score-label">SCORE</div>
+        <div class="score-val" id="hud-score">0</div>
+      </div>
+    </div>
+
+    <!-- リザルトオーバーレイ -->
+    <div id="result-overlay" class="overlay hidden">
+      <div class="result-panel">
+        <div class="result-badge">TIME UP!</div>
+        <div class="result-score-label">FINAL SCORE</div>
+        <div class="result-score" id="result-score">0</div>
+        <div class="result-new-record hidden" id="result-new-record">NEW RECORD!</div>
+        <div class="result-stats" id="result-stats"></div>
+        <div class="result-actions">
+          <button id="btn-retry" class="primary-btn">もう一度 (Space)</button>
+          <button id="btn-menu" class="secondary-btn">タイトルへ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

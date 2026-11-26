@@ -1,5 +1,21 @@
 [
   {
+    "id": "bomb-fuse-dash",
+    "title": "BOMB FUSE DASH（20秒導火線）",
+    "subtitle": "迫る敵を防衛ラインの手前で吹き飛ばせ！1ストロークで導火線を繋いで爆弾を投げる20秒アクションパズル",
+    "engine": "HTML5 Canvas + Web Audio API",
+    "url": "./games/bomb-fuse-dash/index.html",
+    "thumbnail": "./assets/bomb-fuse-dash.png",
+    "controls": "📱 スマホ: 1ストロークスワイプで導火線を繋いでそのまま上へ投げる | 💻 PC: マウスドラッグ＆上スワイプ",
+    "platform_note": "📱 スマホ対応（縦画面・スワイプ操作・PCマウス両対応・Web Audio対応）",
+    "tags": [
+      "アクション",
+      "パズル",
+      "カジュアル",
+      "縦画面"
+    ]
+  },
+  {
     "id": "waribashi",
     "title": "極割 -KIWAMI WARIBASHI-",
     "subtitle": "スマートフォン専用！2本指で挑むアスペン元禄箸の極限リアル対称割りシミュレーター",
