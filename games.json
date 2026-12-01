@@ -1,5 +1,22 @@
 [
   {
+    "id": "tekkotsu-line",
+    "title": "鉄骨ライン",
+    "subtitle": "自分の描いた線がそのまま鉄骨に！高層ビルの奈落の上で直線を無限に伸ばし、突風・電流・凍結・落下物を耐え抜く高所鉄骨渡りアクション",
+    "engine": "Gmini 2D Engine (Rust + WebGPU / WebGL2)",
+    "url": "./games/tekkotsu-line/index.html",
+    "thumbnail": "./assets/tekkotsu-line.png",
+    "controls": "ドラッグ: 鉄骨を描く | 📱 スマホ: 下部ペダル(◀/▶/耐える/走る) | 💻 PC: [A][D]または[←][→] バランス / [Space] 耐える / [W][↑] 走る",
+    "platform_note": "📱 スマホ対応（縦画面・PCブラウザ両対応・インストール不要）",
+    "tags": [
+      "アクション",
+      "物理演算",
+      "カジュアル",
+      "縦画面",
+      "Gmini"
+    ]
+  },
+  {
     "id": "camera-app",
     "title": "Camera Snap（カメラ撮影・保存）",
     "subtitle": "丸いシャッターボタンでカメラ映像をその場で固定し、JPEG・PDF・PNGで保存できるシンプルカメラアプリ",
