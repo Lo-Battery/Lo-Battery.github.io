@@ -6,7 +6,7 @@
     "engine": "HTML5 / WebRTC Camera API",
     "url": "./games/camera-app/index.html",
     "thumbnail": "./assets/camera-app.png",
-    "controls": "丸ボタン: 映像を固定して撮影 | JPEG保存 / PDF保存 / PNG保存 | 撮り直す: ライブ映像に戻る | 右下アイコン: 前面/背面カメラ切替",
+    "controls": "丸ボタン: 映像を固定して撮影 | ズーム: ピンチ・ホイール・1x/2x/3x・スライダー (1〜5倍) | JPEG/PDF/PNG保存 | 撮り直す | 右下アイコン: カメラ切替",
     "platform_note": "📱 スマホ対応（縦画面・PCブラウザ両対応・インストール不要）",
     "tags": [
       "ツール",

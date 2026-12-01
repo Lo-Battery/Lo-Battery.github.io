@@ -19,12 +19,11 @@
   const statusActions = document.getElementById("status-actions");
   const disclaimerOverlay = document.getElementById("disclaimer-overlay");
   const disclaimerAcceptBtn = document.getElementById("disclaimer-accept-btn");
-  const saveModal = document.getElementById("save-modal");
-  const saveModalTitle = document.getElementById("save-modal-title");
-  const saveModalHint = document.getElementById("save-modal-hint");
-  const savePreviewImg = document.getElementById("save-preview-img");
-  const saveDirectLink = document.getElementById("save-direct-link");
-  const saveModalCloseBtn = document.getElementById("save-modal-close-btn");
+  const zoomControls = document.getElementById("zoom-controls");
+  const zoomSlider = document.getElementById("zoom-slider");
+  const zoomValue = document.getElementById("zoom-value");
+  const zoomChips = Array.from(document.querySelectorAll(".zoom-chip"));
+  const viewfinder = document.querySelector(".viewfinder");
   const shutterFlash = document.getElementById("shutter-flash");
   const toast = document.getElementById("toast");
 
@@ -33,6 +32,9 @@
   let isFrozen = false;
   let toastTimer = null;
   let demoRafId = null;
+  let zoomLevel = 1;
+  let pinchStartDistance = 0;
+  let pinchStartZoom = 1;
 
   // Safari / iOS 向け属性をJS側でも確実に設定
   video.setAttribute("playsinline", "");
@@ -51,14 +53,34 @@
     }, 2200);
   }
 
+  function clampZoom(value) {
+    return Math.min(5, Math.max(1, Math.round(value * 10) / 10));
+  }
+
+  function setZoom(nextZoom) {
+    zoomLevel = clampZoom(nextZoom);
+    video.style.transform = `scale(${zoomLevel})`;
+    zoomSlider.value = String(zoomLevel);
+    zoomValue.textContent = `${zoomLevel.toFixed(1)}x`;
+
+    for (const chip of zoomChips) {
+      const target = Number(chip.dataset.zoom);
+      chip.classList.toggle("active", Math.abs(zoomLevel - target) < 0.05);
+    }
+  }
+
   function showStatus(message, showActions = false) {
     statusMessage.textContent = message;
     statusOverlay.classList.remove("hidden");
     statusActions.classList.toggle("hidden", !showActions);
+    zoomControls.classList.add("hidden");
   }
 
   function hideStatus() {
     statusOverlay.classList.add("hidden");
+    if (!isFrozen) {
+      zoomControls.classList.remove("hidden");
+    }
   }
 
   function stopStream() {
@@ -274,11 +296,18 @@
       return;
     }
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const sw = vw / zoomLevel;
+    const sh = vh / zoomLevel;
+    const sx = (vw - sw) / 2;
+    const sy = (vh - sh) / 2;
+
+    canvas.width = vw;
+    canvas.height = vh;
 
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
     triggerFlash();
 
@@ -286,6 +315,7 @@
     video.classList.add("hidden");
     canvas.classList.remove("hidden");
     frozenBadge.classList.remove("hidden");
+    zoomControls.classList.add("hidden");
 
     liveControls.classList.add("hidden");
     frozenControls.classList.remove("hidden");
@@ -306,6 +336,8 @@
 
     if (!currentStream) {
       startCamera();
+    } else {
+      zoomControls.classList.remove("hidden");
     }
   }
 
@@ -332,60 +364,30 @@
     return bytes;
   }
 
-  function isMobileDevice() {
+  function isAppleMobile() {
     const ua = navigator.userAgent || "";
-    const isMobileUA = /iPhone|iPad|iPod|Android/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
     const isIPadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
-    return isMobileUA || isIPadOS;
+    return isIOS || isIPadOS;
   }
 
-  let activeModalBlobUrl = null;
-
-  function closeSaveModal() {
-    saveModal.classList.add("hidden");
-    savePreviewImg.classList.add("hidden");
-    savePreviewImg.removeAttribute("src");
-    if (activeModalBlobUrl) {
-      URL.revokeObjectURL(activeModalBlobUrl);
-      activeModalBlobUrl = null;
+  async function triggerDownload(blob, filename, mimeType) {
+    // iPhone / iPad では共有シート経由が「写真に保存」「ファイルに保存」で最も確実
+    if (isAppleMobile() && typeof File === "function" && navigator.share && navigator.canShare) {
+      try {
+        const file = new File([blob], filename, { type: mimeType });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          return true;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          return false;
+        }
+        console.warn("Share fallback to anchor download:", err);
+      }
     }
-  }
 
-  function openMobileImageSaveModal(dataUrl, filename, label) {
-    closeSaveModal();
-    saveModalTitle.textContent = `${label}を保存`;
-    saveModalHint.innerHTML =
-      "下の画像を<strong>長押し</strong>して「写真に保存」または「画像を保存」を選んでください。";
-    savePreviewImg.src = dataUrl;
-    savePreviewImg.classList.remove("hidden");
-
-    // data: URL を使うことで「外部アプリケーションを開こうとしています」を回避
-    saveDirectLink.href = dataUrl;
-    saveDirectLink.download = filename;
-    saveDirectLink.textContent = "ファイルとして保存";
-    saveDirectLink.removeAttribute("target");
-
-    saveModal.classList.remove("hidden");
-  }
-
-  function openMobilePdfSaveModal(pdfBlob, filename) {
-    closeSaveModal();
-    activeModalBlobUrl = URL.createObjectURL(pdfBlob);
-    saveModalTitle.textContent = "PDFを保存";
-    saveModalHint.textContent =
-      "下のボタンを押してPDFを開き、共有メニューから「ファイルに保存」を選んでください。";
-    savePreviewImg.classList.add("hidden");
-
-    saveDirectLink.href = activeModalBlobUrl;
-    saveDirectLink.download = filename;
-    saveDirectLink.target = "_blank";
-    saveDirectLink.rel = "noopener";
-    saveDirectLink.textContent = "PDFを開いて保存";
-
-    saveModal.classList.remove("hidden");
-  }
-
-  function triggerDesktopDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -395,6 +397,7 @@
     a.click();
     setTimeout(() => a.remove(), 1000);
     setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return true;
   }
 
   function saveImage(mimeType, ext, label) {
@@ -406,17 +409,15 @@
     const quality = mimeType === "image/jpeg" ? 0.92 : undefined;
 
     try {
+      // Safari対策: クリックイベント内の同期処理でBlob生成・保存を実行する
       const dataUrl = canvas.toDataURL(mimeType, quality);
-
-      if (isMobileDevice()) {
-        openMobileImageSaveModal(dataUrl, filename, label);
-        return;
-      }
-
       const bytes = dataUrlToUint8Array(dataUrl);
       const blob = new Blob([bytes], { type: mimeType });
-      triggerDesktopDownload(blob, filename);
-      showToast(`${label}で保存しました`);
+      Promise.resolve(triggerDownload(blob, filename, mimeType)).then((saved) => {
+        if (saved) {
+          showToast(`${label}で保存しました`);
+        }
+      });
     } catch (err) {
       console.error("Save image error:", err);
       showToast("画像の保存に失敗しました");
@@ -496,12 +497,11 @@
       const jpegBytes = dataUrlToUint8Array(jpegDataUrl);
       const pdfBytes = buildPdfFromJpeg(jpegBytes, canvas.width, canvas.height);
       const pdfBlob = new Blob([pdfBytes], { type: "application/pdf" });
-      if (isMobileDevice()) {
-        openMobilePdfSaveModal(pdfBlob, filename);
-        return;
-      }
-      triggerDesktopDownload(pdfBlob, filename);
-      showToast("PDFで保存しました");
+      Promise.resolve(triggerDownload(pdfBlob, filename, "application/pdf")).then((saved) => {
+        if (saved) {
+          showToast("PDFで保存しました");
+        }
+      });
     } catch (err) {
       console.error("Save PDF error:", err);
       showToast("PDFの保存に失敗しました");
@@ -523,10 +523,63 @@
 
   switchCameraBtn.addEventListener("click", () => {
     facingMode = facingMode === "environment" ? "user" : "environment";
+    setZoom(1);
     startCamera();
   });
 
-  saveModalCloseBtn.addEventListener("click", closeSaveModal);
+  zoomSlider.addEventListener("input", (e) => {
+    setZoom(Number(e.target.value));
+  });
+
+  for (const chip of zoomChips) {
+    chip.addEventListener("click", () => {
+      setZoom(Number(chip.dataset.zoom));
+    });
+  }
+
+  viewfinder.addEventListener(
+    "wheel",
+    (e) => {
+      if (isFrozen || !currentStream) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.2 : -0.2;
+      setZoom(zoomLevel + delta);
+    },
+    { passive: false }
+  );
+
+  function getTouchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  viewfinder.addEventListener(
+    "touchstart",
+    (e) => {
+      if (isFrozen || !currentStream || e.touches.length !== 2) return;
+      pinchStartDistance = getTouchDistance(e.touches);
+      pinchStartZoom = zoomLevel;
+    },
+    { passive: true }
+  );
+
+  viewfinder.addEventListener(
+    "touchmove",
+    (e) => {
+      if (isFrozen || !currentStream || e.touches.length !== 2 || pinchStartDistance <= 0) return;
+      e.preventDefault();
+      const dist = getTouchDistance(e.touches);
+      setZoom(pinchStartZoom * (dist / pinchStartDistance));
+    },
+    { passive: false }
+  );
+
+  viewfinder.addEventListener("touchend", () => {
+    pinchStartDistance = 0;
+  });
+
+  setZoom(1);
 
   window.addEventListener("beforeunload", stopStream);
 
