@@ -8,12 +8,15 @@
   const savePdfBtn = document.getElementById("save-pdf-btn");
   const savePngBtn = document.getElementById("save-png-btn");
   const retryBtn = document.getElementById("retry-btn");
+  const demoBtn = document.getElementById("demo-btn");
+  const imageFileInput = document.getElementById("image-file-input");
 
   const liveControls = document.getElementById("live-controls");
   const frozenControls = document.getElementById("frozen-controls");
   const frozenBadge = document.getElementById("frozen-badge");
   const statusOverlay = document.getElementById("status-overlay");
   const statusMessage = document.getElementById("status-message");
+  const statusActions = document.getElementById("status-actions");
   const shutterFlash = document.getElementById("shutter-flash");
   const toast = document.getElementById("toast");
 
@@ -21,6 +24,7 @@
   let facingMode = "environment";
   let isFrozen = false;
   let toastTimer = null;
+  let demoRafId = null;
 
   function showToast(message) {
     toast.textContent = message;
@@ -33,10 +37,10 @@
     }, 2200);
   }
 
-  function showStatus(message, showRetry = false) {
+  function showStatus(message, showActions = false) {
     statusMessage.textContent = message;
     statusOverlay.classList.remove("hidden");
-    retryBtn.classList.toggle("hidden", !showRetry);
+    statusActions.classList.toggle("hidden", !showActions);
   }
 
   function hideStatus() {
@@ -44,6 +48,10 @@
   }
 
   function stopStream() {
+    if (demoRafId !== null) {
+      cancelAnimationFrame(demoRafId);
+      demoRafId = null;
+    }
     if (currentStream) {
       for (const track of currentStream.getTracks()) {
         track.stop();
@@ -96,6 +104,97 @@
     }
   }
 
+  function startDemoStream() {
+    stopStream();
+    const demoCanvas = document.createElement("canvas");
+    demoCanvas.width = 1280;
+    demoCanvas.height = 720;
+    const dctx = demoCanvas.getContext("2d");
+
+    const startTime = performance.now();
+    function renderDemo(now) {
+      const t = (now - startTime) * 0.001;
+      const w = demoCanvas.width;
+      const h = demoCanvas.height;
+
+      const sky = dctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#0f172a");
+      sky.addColorStop(0.55, "#1d4ed8");
+      sky.addColorStop(1, "#f97316");
+      dctx.fillStyle = sky;
+      dctx.fillRect(0, 0, w, h);
+
+      // 動く太陽
+      const sunX = w * 0.5 + Math.cos(t * 0.6) * 260;
+      const sunY = h * 0.36 + Math.sin(t * 0.6) * 70;
+      dctx.beginPath();
+      dctx.arc(sunX, sunY, 56, 0, Math.PI * 2);
+      dctx.fillStyle = "rgba(254, 240, 138, 0.92)";
+      dctx.fill();
+
+      // 山のシルエット
+      dctx.fillStyle = "#0b1220";
+      dctx.beginPath();
+      dctx.moveTo(0, h);
+      dctx.lineTo(0, h * 0.72);
+      dctx.lineTo(w * 0.28, h * 0.52);
+      dctx.lineTo(w * 0.56, h * 0.7);
+      dctx.lineTo(w * 0.82, h * 0.48);
+      dctx.lineTo(w, h * 0.66);
+      dctx.lineTo(w, h);
+      dctx.closePath();
+      dctx.fill();
+
+      // ライブ時刻表示（固定されることが分かりやすい）
+      const nowDate = new Date();
+      const timeStr = nowDate.toLocaleTimeString("ja-JP", { hour12: false }) +
+        "." + String(nowDate.getMilliseconds()).padStart(3, "0");
+      dctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      dctx.font = "bold 36px monospace";
+      dctx.fillText(`DEMO CAMERA  ${timeStr}`, 44, 68);
+
+      demoRafId = requestAnimationFrame(renderDemo);
+    }
+
+    demoRafId = requestAnimationFrame(renderDemo);
+    currentStream = demoCanvas.captureStream(30);
+    video.srcObject = currentStream;
+    video.play().then(() => {
+      hideStatus();
+      shutterBtn.disabled = false;
+      showToast("デモ映像を起動しました");
+    }).catch(() => {
+      showStatus("デモ映像の起動に失敗しました。", true);
+    });
+  }
+
+  function loadImageFile(file) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      stopStream();
+      canvas.width = img.naturalWidth || 1280;
+      canvas.height = img.naturalHeight || 720;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+
+      isFrozen = true;
+      hideStatus();
+      video.classList.add("hidden");
+      canvas.classList.remove("hidden");
+      frozenBadge.classList.remove("hidden");
+      liveControls.classList.add("hidden");
+      frozenControls.classList.remove("hidden");
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast("画像の読み込みに失敗しました");
+    };
+    img.src = url;
+  }
+
   function triggerFlash() {
     shutterFlash.classList.add("active");
     requestAnimationFrame(() => {
@@ -139,6 +238,10 @@
 
     frozenControls.classList.add("hidden");
     liveControls.classList.remove("hidden");
+
+    if (!currentStream) {
+      startCamera();
+    }
   }
 
   function formatTimestamp(date) {
@@ -269,6 +372,12 @@
   savePdfBtn.addEventListener("click", savePdf);
   savePngBtn.addEventListener("click", () => saveImage("image/png", "png", "PNG"));
   retryBtn.addEventListener("click", startCamera);
+  demoBtn.addEventListener("click", startDemoStream);
+  imageFileInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    loadImageFile(file);
+    e.target.value = "";
+  });
 
   switchCameraBtn.addEventListener("click", () => {
     facingMode = facingMode === "environment" ? "user" : "environment";

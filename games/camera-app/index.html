@@ -18,7 +18,14 @@
       <div id="status-overlay" class="status-overlay hidden">
         <div class="status-card">
           <p id="status-message" class="status-message">カメラを起動しています...</p>
-          <button id="retry-btn" class="action-btn primary hidden" type="button">再試行</button>
+          <div id="status-actions" class="status-actions hidden">
+            <button id="retry-btn" class="action-btn secondary" type="button">再試行</button>
+            <button id="demo-btn" class="action-btn primary" type="button">デモ映像で試す</button>
+            <label class="action-btn secondary file-btn" for="image-file-input">
+              画像を開く
+            </label>
+            <input id="image-file-input" type="file" accept="image/*" class="hidden" />
+          </div>
         </div>
       </div>
 

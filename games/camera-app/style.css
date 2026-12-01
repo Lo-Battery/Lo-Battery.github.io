@@ -119,6 +119,20 @@ body {
   color: var(--text);
 }
 
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  width: 100%;
+}
+
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .controls {
   position: relative;
   z-index: 20;
