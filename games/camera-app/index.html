@@ -14,6 +14,20 @@
       <canvas id="capture-canvas" class="hidden"></canvas>
       <div id="shutter-flash" class="shutter-flash" aria-hidden="true"></div>
 
+      <!-- 起動時の自己責任メッセージ -->
+      <div id="disclaimer-overlay" class="status-overlay" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title">
+        <div class="status-card">
+          <h1 id="disclaimer-title" class="disclaimer-title">ご利用にあたって</h1>
+          <p class="status-message">
+            本アプリの利用は<strong>自己責任</strong>でお願いいたします。<br />
+            撮影・保存した画像やデータの取り扱いについても、利用者ご自身の責任にて管理してください。
+          </p>
+          <button id="disclaimer-accept-btn" class="action-btn primary" type="button">
+            同意してはじめる
+          </button>
+        </div>
+      </div>
+
       <!-- カメラ未起動・エラー時のオーバーレイ -->
       <div id="status-overlay" class="status-overlay hidden">
         <div class="status-card">

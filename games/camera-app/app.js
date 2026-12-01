@@ -17,6 +17,8 @@
   const statusOverlay = document.getElementById("status-overlay");
   const statusMessage = document.getElementById("status-message");
   const statusActions = document.getElementById("status-actions");
+  const disclaimerOverlay = document.getElementById("disclaimer-overlay");
+  const disclaimerAcceptBtn = document.getElementById("disclaimer-accept-btn");
   const shutterFlash = document.getElementById("shutter-flash");
   const toast = document.getElementById("toast");
 
@@ -459,5 +461,9 @@
 
   window.addEventListener("beforeunload", stopStream);
 
-  startCamera();
+  shutterBtn.disabled = true;
+  disclaimerAcceptBtn.addEventListener("click", () => {
+    disclaimerOverlay.classList.add("hidden");
+    startCamera();
+  });
 })();

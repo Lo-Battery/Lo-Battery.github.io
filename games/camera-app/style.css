@@ -113,6 +113,12 @@ body {
   align-items: center;
 }
 
+.disclaimer-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
 .status-message {
   font-size: 15px;
   line-height: 1.6;
