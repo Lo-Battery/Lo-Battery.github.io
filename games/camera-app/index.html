@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Camera Snap</title>
-  <link rel="stylesheet" href="style.css?v=20261201-6" />
+  <link rel="stylesheet" href="style.css?v=20261201-7" />
 </head>
 <body>
   <div id="app" class="app">
@@ -39,6 +39,25 @@
               画像を開く
             </label>
             <input id="image-file-input" type="file" accept="image/*" class="visually-hidden" />
+          </div>
+        </div>
+      </div>
+
+      <!-- スマホ向け長押し保存モーダル -->
+      <div id="save-modal" class="status-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+        <div class="status-card save-modal-card">
+          <h2 id="save-modal-title" class="disclaimer-title">画像を保存</h2>
+          <p id="save-modal-hint" class="status-message">
+            下の画像を<strong>長押し</strong>して「写真に保存」または「画像を保存」を選んでください。
+          </p>
+          <img id="save-preview-img" class="save-preview-img hidden" alt="保存用プレビュー画像" />
+          <div class="status-actions">
+            <a id="save-direct-link" class="action-btn primary file-btn" download>
+              ファイルとして保存
+            </a>
+            <button id="save-modal-close-btn" class="action-btn secondary" type="button">
+              閉じる
+            </button>
           </div>
         </div>
       </div>
@@ -99,6 +118,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="app.js?v=20261201-6"></script>
+  <script src="app.js?v=20261201-7"></script>
 </body>
 </html>
