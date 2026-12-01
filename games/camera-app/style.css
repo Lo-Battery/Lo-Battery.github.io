@@ -193,6 +193,7 @@ body {
   height: 100%;
   border-radius: 50%;
   background: #ffffff;
+  pointer-events: none;
   transition: transform 120ms ease, background-color 120ms ease;
 }
 
