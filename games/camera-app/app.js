@@ -326,7 +326,30 @@
     return bytes;
   }
 
-  function triggerDownload(blob, filename) {
+  function isAppleMobile() {
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isIPadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+    return isIOS || isIPadOS;
+  }
+
+  async function triggerDownload(blob, filename, mimeType) {
+    // iPhone / iPad では共有シート経由が「写真に保存」「ファイルに保存」で最も確実
+    if (isAppleMobile() && typeof File === "function" && navigator.share && navigator.canShare) {
+      try {
+        const file = new File([blob], filename, { type: mimeType });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          return true;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          return false;
+        }
+        console.warn("Share fallback to anchor download:", err);
+      }
+    }
+
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -334,9 +357,9 @@
     a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
-    a.remove();
-    // iOS Safariのダウンロード確認ダイアログ中にBlob URLが失効しないよう長めに保持
+    setTimeout(() => a.remove(), 1000);
     setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return true;
   }
 
   function saveImage(mimeType, ext, label) {
@@ -348,12 +371,15 @@
     const quality = mimeType === "image/jpeg" ? 0.92 : undefined;
 
     try {
-      // Safari対策: クリックイベント内の同期処理でダウンロードを発火する
+      // Safari対策: クリックイベント内の同期処理でBlob生成・保存を実行する
       const dataUrl = canvas.toDataURL(mimeType, quality);
       const bytes = dataUrlToUint8Array(dataUrl);
       const blob = new Blob([bytes], { type: mimeType });
-      triggerDownload(blob, filename);
-      showToast(`${label}で保存しました`);
+      Promise.resolve(triggerDownload(blob, filename, mimeType)).then((saved) => {
+        if (saved) {
+          showToast(`${label}で保存しました`);
+        }
+      });
     } catch (err) {
       console.error("Save image error:", err);
       showToast("画像の保存に失敗しました");
@@ -433,8 +459,11 @@
       const jpegBytes = dataUrlToUint8Array(jpegDataUrl);
       const pdfBytes = buildPdfFromJpeg(jpegBytes, canvas.width, canvas.height);
       const pdfBlob = new Blob([pdfBytes], { type: "application/pdf" });
-      triggerDownload(pdfBlob, filename);
-      showToast("PDFで保存しました");
+      Promise.resolve(triggerDownload(pdfBlob, filename, "application/pdf")).then((saved) => {
+        if (saved) {
+          showToast("PDFで保存しました");
+        }
+      });
     } catch (err) {
       console.error("Save PDF error:", err);
       showToast("PDFの保存に失敗しました");
