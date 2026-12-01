@@ -26,6 +26,12 @@
   let toastTimer = null;
   let demoRafId = null;
 
+  // Safari / iOS 向け属性をJS側でも確実に設定
+  video.setAttribute("playsinline", "");
+  video.setAttribute("muted", "");
+  video.playsInline = true;
+  video.muted = true;
+
   function showToast(message) {
     toast.textContent = message;
     toast.classList.remove("hidden");
@@ -60,12 +66,64 @@
     }
   }
 
+  async function acquireCameraStream() {
+    const candidates = [
+      {
+        audio: false,
+        video: {
+          facingMode: { ideal: facingMode },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        }
+      },
+      {
+        audio: false,
+        video: { facingMode: { ideal: facingMode } }
+      },
+      {
+        audio: false,
+        video: true
+      }
+    ];
+
+    let lastErr = null;
+    for (const constraints of candidates) {
+      try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err) {
+        lastErr = err;
+        if (err && (err.name === "NotAllowedError" || err.name === "NotFoundError")) {
+          throw err;
+        }
+      }
+    }
+    throw lastErr;
+  }
+
+  function waitForVideoReady(videoEl) {
+    if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      const onReady = () => {
+        if (videoEl.videoWidth > 0) {
+          videoEl.removeEventListener("loadedmetadata", onReady);
+          videoEl.removeEventListener("canplay", onReady);
+          resolve();
+        }
+      };
+      videoEl.addEventListener("loadedmetadata", onReady);
+      videoEl.addEventListener("canplay", onReady);
+      setTimeout(resolve, 1500);
+    });
+  }
+
   async function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       shutterBtn.disabled = true;
       showStatus(
         "この環境ではカメラAPIが利用できません。HTTPSまたはlocalhostで開いてください。",
-        false
+        true
       );
       return;
     }
@@ -75,18 +133,10 @@
     showStatus("カメラを起動しています...", false);
 
     try {
-      const constraints = {
-        audio: false,
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
-        }
-      };
-
-      currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+      currentStream = await acquireCameraStream();
       video.srcObject = currentStream;
       await video.play();
+      await waitForVideoReady(video);
 
       hideStatus();
       shutterBtn.disabled = false;
@@ -156,7 +206,14 @@
       demoRafId = requestAnimationFrame(renderDemo);
     }
 
-    demoRafId = requestAnimationFrame(renderDemo);
+    // Safari対策: captureStream前に1フレーム描画しておく
+    renderDemo(performance.now());
+
+    if (typeof demoCanvas.captureStream !== "function") {
+      showStatus("このブラウザはデモストリームに未対応です。「画像を開く」をお試しください。", true);
+      return;
+    }
+
     currentStream = demoCanvas.captureStream(30);
     video.srcObject = currentStream;
     video.play().then(() => {
@@ -257,15 +314,27 @@
     );
   }
 
+  function dataUrlToUint8Array(dataUrl) {
+    const base64 = dataUrl.split(",")[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+
   function triggerDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = filename;
+    a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // iOS Safariのダウンロード確認ダイアログ中にBlob URLが失効しないよう長めに保持
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   function saveImage(mimeType, ext, label) {
@@ -276,14 +345,17 @@
     const filename = `photo_${formatTimestamp(new Date())}.${ext}`;
     const quality = mimeType === "image/jpeg" ? 0.92 : undefined;
 
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        showToast("画像の保存に失敗しました");
-        return;
-      }
+    try {
+      // Safari対策: クリックイベント内の同期処理でダウンロードを発火する
+      const dataUrl = canvas.toDataURL(mimeType, quality);
+      const bytes = dataUrlToUint8Array(dataUrl);
+      const blob = new Blob([bytes], { type: mimeType });
       triggerDownload(blob, filename);
       showToast(`${label}で保存しました`);
-    }, mimeType, quality);
+    } catch (err) {
+      console.error("Save image error:", err);
+      showToast("画像の保存に失敗しました");
+    }
   }
 
   function buildPdfFromJpeg(jpegBytes, width, height) {
@@ -353,17 +425,18 @@
 
     const filename = `photo_${formatTimestamp(new Date())}.pdf`;
 
-    canvas.toBlob(async (jpegBlob) => {
-      if (!jpegBlob) {
-        showToast("PDFの保存に失敗しました");
-        return;
-      }
-      const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+    try {
+      // Safari対策: ユーザージェスチャを維持するため同期的にJPEG生成・ダウンロード実行
+      const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+      const jpegBytes = dataUrlToUint8Array(jpegDataUrl);
       const pdfBytes = buildPdfFromJpeg(jpegBytes, canvas.width, canvas.height);
       const pdfBlob = new Blob([pdfBytes], { type: "application/pdf" });
       triggerDownload(pdfBlob, filename);
       showToast("PDFで保存しました");
-    }, "image/jpeg", 0.92);
+    } catch (err) {
+      console.error("Save PDF error:", err);
+      showToast("PDFの保存に失敗しました");
+    }
   }
 
   shutterBtn.addEventListener("click", freezeFrame);
