@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Camera Snap</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- カメラ映像・固定画像表示エリア -->
+    <main class="viewfinder">
+      <video id="camera-video" autoplay playsinline muted></video>
+      <canvas id="capture-canvas" class="hidden"></canvas>
+      <div id="shutter-flash" class="shutter-flash" aria-hidden="true"></div>
+
+      <!-- カメラ未起動・エラー時のオーバーレイ -->
+      <div id="status-overlay" class="status-overlay hidden">
+        <div class="status-card">
+          <p id="status-message" class="status-message">カメラを起動しています...</p>
+          <button id="retry-btn" class="action-btn primary hidden" type="button">再試行</button>
+        </div>
+      </div>
+
+      <!-- 撮影済みバッジ -->
+      <div id="frozen-badge" class="frozen-badge hidden">撮影済み（固定中）</div>
+    </main>
+
+    <!-- 下部コントロールバー -->
+    <footer class="controls">
+      <!-- ライブ撮影中コントロール -->
+      <div id="live-controls" class="control-row">
+        <div class="side-slot"></div>
+        <button
+          id="shutter-btn"
+          class="shutter-btn"
+          type="button"
+          aria-label="撮影して固定する"
+        >
+          <span class="shutter-btn-inner"></span>
+        </button>
+        <div class="side-slot">
+          <button
+            id="switch-camera-btn"
+            class="icon-btn"
+            type="button"
+            aria-label="カメラを切り替え"
+            title="カメラ切替"
+          >
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 固定中（保存・撮り直し）コントロール -->
+      <div id="frozen-controls" class="control-row hidden">
+        <button id="retake-btn" class="action-btn secondary" type="button">
+          撮り直す
+        </button>
+        <button id="save-btn" class="action-btn primary" type="button">
+          保存する
+        </button>
+      </div>
+    </footer>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

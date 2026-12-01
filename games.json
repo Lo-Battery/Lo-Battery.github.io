@@ -1,5 +1,20 @@
 [
   {
+    "id": "camera-app",
+    "title": "Camera Snap（カメラ撮影・保存）",
+    "subtitle": "丸いシャッターボタンでカメラ映像をその場で固定し、PNG画像として保存できるシンプルカメラアプリ",
+    "engine": "HTML5 / WebRTC Camera API",
+    "url": "./games/camera-app/index.html",
+    "thumbnail": "./assets/camera-app.png",
+    "controls": "丸ボタン: 映像を固定して撮影 | 保存する: PNG保存 | 撮り直す: ライブ映像に戻る | 右下アイコン: 前面/背面カメラ切替",
+    "platform_note": "📱 スマホ対応（縦画面・PCブラウザ両対応・インストール不要）",
+    "tags": [
+      "ツール",
+      "カメラ",
+      "縦画面"
+    ]
+  },
+  {
     "id": "bomb-fuse-dash",
     "title": "BOMB FUSE DASH（20秒導火線）",
     "subtitle": "迫る敵を防衛ラインの手前で吹き飛ばせ！1ストロークで導火線を繋いで爆弾を投げる20秒アクションパズル",
