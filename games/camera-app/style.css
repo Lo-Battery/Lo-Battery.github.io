@@ -131,8 +131,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 12px;
   min-height: 76px;
+}
+
+.frozen-row {
+  flex-wrap: wrap;
 }
 
 #live-controls {
@@ -212,12 +216,12 @@ body {
 }
 
 .action-btn {
-  min-width: 136px;
-  height: 48px;
-  padding: 0 24px;
+  min-width: 96px;
+  height: 46px;
+  padding: 0 18px;
   border-radius: 999px;
   border: none;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 150ms ease, transform 120ms ease;

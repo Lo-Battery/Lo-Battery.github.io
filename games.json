@@ -2,11 +2,11 @@
   {
     "id": "camera-app",
     "title": "Camera Snap（カメラ撮影・保存）",
-    "subtitle": "丸いシャッターボタンでカメラ映像をその場で固定し、PNG画像として保存できるシンプルカメラアプリ",
+    "subtitle": "丸いシャッターボタンでカメラ映像をその場で固定し、JPEG・PDF・PNGで保存できるシンプルカメラアプリ",
     "engine": "HTML5 / WebRTC Camera API",
     "url": "./games/camera-app/index.html",
     "thumbnail": "./assets/camera-app.png",
-    "controls": "丸ボタン: 映像を固定して撮影 | 保存する: PNG保存 | 撮り直す: ライブ映像に戻る | 右下アイコン: 前面/背面カメラ切替",
+    "controls": "丸ボタン: 映像を固定して撮影 | JPEG保存 / PDF保存 / PNG保存 | 撮り直す: ライブ映像に戻る | 右下アイコン: 前面/背面カメラ切替",
     "platform_note": "📱 スマホ対応（縦画面・PCブラウザ両対応・インストール不要）",
     "tags": [
       "ツール",
