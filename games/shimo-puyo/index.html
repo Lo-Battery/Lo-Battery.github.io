@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>シモぷよ | う・ん・ち・こ・ま 連鎖パズル</title>
+  <meta name="theme-color" content="#1e1028" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #12091a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      overflow: hidden;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #app-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 560px;
+      background: #1e1028;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 36px rgba(0, 0, 0, 0.9);
+    }
+    #top-bar {
+      position: absolute;
+      top: 0;
+      right: 0;
+      height: 52px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      z-index: 9999;
+      pointer-events: none;
+    }
+    .action-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid #facc15;
+      color: #fef3c7;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 6px 12px;
+      border-radius: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      touch-action: manipulation;
+      pointer-events: auto !important;
+    }
+    .action-btn:active {
+      background: #facc15;
+      color: #12091a;
+      transform: scale(0.95);
+    }
+    #canvas-container {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    canvas#gmini-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    #loader {
+      position: absolute;
+      inset: 0;
+      background: #1e1028;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      transition: opacity 0.35s ease;
+    }
+    #loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .loader-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #facc15;
+      letter-spacing: 0.12em;
+      margin-bottom: 14px;
+    }
+    .progress-track {
+      width: 220px;
+      height: 8px;
+      background: #3a1d4a;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    #progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #f472b6, #facc15);
+      transition: width 0.15s ease;
+    }
+    #loading-status {
+      font-size: 13px;
+      color: #d8b4fe;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-container">
+    <div id="top-bar">
+      <a id="back-link" class="action-btn" href="../../index.html">← 一覧</a>
+    </div>
+    <div id="canvas-container">
+      <canvas id="gmini-canvas" tabindex="0"></canvas>
+    </div>
+    <div id="loader">
+      <div class="loader-title">シモぷよ</div>
+      <div class="progress-track"><div id="progress-fill"></div></div>
+      <div id="loading-status">読み込み中...</div>
+    </div>
+  </div>
+
+  <script type="module">
+    const APP_VERSION = "20261204";
+    import init from './pkg/shimo_puyo_lib.js?v=20261204';
+
+    window.gminiOverlay = {
+      _queue: [],
+      sendAction(action, payload = null) {
+        this._queue.push({ action, payload });
+      },
+      drainActions() {
+        const q = this._queue;
+        this._queue = [];
+        return q;
+      },
+      onEvent() {}
+    };
+
+    const backLink = document.getElementById("back-link");
+    if (backLink) {
+      backLink.addEventListener("pointerdown", (e) => e.stopPropagation());
+      backLink.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+    }
+
+    async function fetchWithProgress(url) {
+      const response = await fetch(url);
+      const contentLength = response.headers.get("content-length");
+      const total = contentLength ? parseInt(contentLength, 10) : 0;
+      let loaded = 0;
+
+      const reader = response.body.getReader();
+      const chunks = [];
+      const fillEl = document.getElementById("progress-fill");
+      const statusEl = document.getElementById("loading-status");
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+
+        if (total > 0 && fillEl) {
+          const pct = Math.min(100, Math.round((loaded / total) * 100));
+          fillEl.style.width = pct + "%";
+          if (statusEl) statusEl.textContent = `読み込み中... ${pct}%`;
+        }
+      }
+
+      const all = new Uint8Array(loaded);
+      let offset = 0;
+      for (const chunk of chunks) {
+        all.set(chunk, offset);
+        offset += chunk.length;
+      }
+      return all.buffer;
+    }
+
+    async function start() {
+      try {
+        const wasmBytes = await fetchWithProgress(`./pkg/shimo_puyo_lib_bg.wasm?v=${APP_VERSION}`);
+        const statusEl = document.getElementById("loading-status");
+        if (statusEl) statusEl.textContent = "起動中...";
+
+        await init(wasmBytes);
+
+        const loader = document.getElementById("loader");
+        if (loader) {
+          loader.classList.add("hidden");
+          setTimeout(() => loader.remove(), 400);
+        }
+      } catch (err) {
+        console.error("WASM startup error:", err);
+        const statusEl = document.getElementById("loading-status");
+        if (statusEl) {
+          statusEl.textContent = "起動エラー: " + err.message;
+          statusEl.style.color = "#ff6b6b";
+        }
+      }
+    }
+
+    start();
+  </script>
+</body>
+</html>

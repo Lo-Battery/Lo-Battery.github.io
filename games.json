@@ -1,5 +1,22 @@
 [
   {
+    "id": "shimo-puyo",
+    "title": "シモぷよ",
+    "subtitle": "「う・ん・ち・こ・ま」をタテ・ヨコに並べて、うんち・うんこ・ちんこ・まんこ・ちんちん等の下ネタワードで連鎖消去する落ち物パズル！",
+    "engine": "Gmini 2D Engine (Rust + WebGPU / WebGL2)",
+    "url": "./games/shimo-puyo/index.html",
+    "thumbnail": "./assets/shimo-puyo.png",
+    "controls": "📱 スマホ: 下部ボタン(◀/▼/▶/左/右) or 盤面タップ回転・スワイプ移動 | 💻 PC: [←][→]移動 / [↑][Z][X]回転 / [↓]高速落下",
+    "platform_note": "📱 スマホ対応（縦画面・PCブラウザ両対応・インストール不要）",
+    "tags": [
+      "パズル",
+      "落ち物",
+      "言葉",
+      "縦画面",
+      "Gmini"
+    ]
+  },
+  {
     "id": "tekkotsu-line",
     "title": "鉄骨ライン",
     "subtitle": "自分の描いた線がそのまま鉄骨に！高層ビルの奈落の上で直線を無限に伸ばし、突風・電流・凍結・落下物を耐え抜く高所鉄骨渡りアクション",
