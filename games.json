@@ -6,7 +6,7 @@
     "engine": "Gmini 2D Engine (Rust + WebGPU / WebGL2)",
     "url": "./games/shimo-puyo/index.html",
     "thumbnail": "./assets/shimo-puyo.png",
-    "controls": "📱 スマホ: 下部ボタン(◀/▼/▶/左/右) or 盤面タップ回転・スワイプ移動 | 💻 PC: [←][→]移動 / [↑][Z][X]回転 / [↓]高速落下",
+    "controls": "📱 スマホ: 下部ボタン(◀/▼/▶/左/右) or 盤面タップ回転・スワイプ移動 | 💻 PC: [←][→]移動 / [↑][Z][X]回転 / [↓]加速 / [Space]一気落下 / [Esc]設定",
     "platform_note": "📱 スマホ対応（縦画面・PCブラウザ両対応・インストール不要）",
     "tags": [
       "パズル",
