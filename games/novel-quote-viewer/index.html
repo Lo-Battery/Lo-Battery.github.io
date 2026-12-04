@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="kinari" data-writing="vertical" data-mode="single">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一文の栞 — 日本のWeb小説ランダム一文ビューア</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600&family=Shippori+Mincho:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #f6f2e9;
+      --bg-accent: radial-gradient(circle at 50% 45%, rgba(255, 252, 245, 0.9), rgba(238, 231, 216, 0.85));
+      --fg: #24201b;
+      --fg-muted: #787066;
+      --fg-subtle: #a89f93;
+      --border: rgba(36, 32, 27, 0.14);
+      --surface: rgba(255, 253, 248, 0.88);
+      --modal-bg: #fbf8f1;
+      --accent: #8c3b2b;
+      --badge-narou: #2c6e49;
+      --badge-kakuyomu: #1d5d8f;
+      --shadow: 0 12px 36px rgba(36, 32, 27, 0.1);
+    }
+
+    html[data-theme="sumi"] {
+      --bg: #141413;
+      --bg-accent: radial-gradient(circle at 50% 45%, #1d1c1a, #10100f);
+      --fg: #ebe6dc;
+      --fg-muted: #9b9488;
+      --fg-subtle: #5c574f;
+      --border: rgba(235, 230, 220, 0.14);
+      --surface: rgba(30, 29, 27, 0.88);
+      --modal-bg: #1c1b19;
+      --accent: #d97a5e;
+      --badge-narou: #56a878;
+      --badge-kakuyomu: #5aa3db;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    html[data-theme="yoru"] {
+      --bg: #0c121e;
+      --bg-accent: radial-gradient(circle at 50% 40%, #141e33, #090e17);
+      --fg: #e2e8f2;
+      --fg-muted: #8a99b2;
+      --fg-subtle: #4b5a73;
+      --border: rgba(226, 232, 242, 0.14);
+      --surface: rgba(16, 24, 40, 0.88);
+      --modal-bg: #11192b;
+      --accent: #7ea8e0;
+      --badge-narou: #5cb88a;
+      --badge-kakuyomu: #6db6f2;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      color: var(--fg);
+      font-family: "Shippori Mincho", "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 上部ミニマルヘッダ */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+      opacity: 0.48;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    body:hover .top-bar,
+    .top-bar:focus-within,
+    .top-bar:hover {
+      opacity: 1;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      letter-spacing: 0.14em;
+      color: var(--fg-muted);
+      pointer-events: auto;
+      user-select: none;
+    }
+
+    .brand-mark {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .mode-pill {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--fg-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    /* メイン読書ステージ */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 76px 32px 104px;
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+    }
+
+    .quote-frame {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      max-width: min(88vw, 1020px);
+      max-height: min(72dvh, 660px);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .quote-frame.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    html[data-writing="vertical"] .quote-frame {
+      flex-direction: row-reverse;
+      align-items: stretch;
+    }
+
+    html[data-writing="horizontal"] .quote-frame {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .quote-text {
+      font-size: clamp(1.35rem, 2.6vw, 2.2rem);
+      line-height: 2.05;
+      letter-spacing: 0.08em;
+      font-weight: 500;
+      color: var(--fg);
+      cursor: pointer;
+      user-select: text;
+      transition: color 0.3s ease;
+      text-wrap: pretty;
+    }
+
+    html[data-mode="rensho"] .quote-text {
+      font-size: clamp(1.08rem, 1.85vw, 1.55rem);
+      line-height: 1.95;
+      letter-spacing: 0.06em;
+    }
+
+    .quote-line {
+      display: block;
+    }
+
+    html[data-writing="vertical"] .quote-line + .quote-line {
+      margin-right: 0.55em;
+    }
+
+    html[data-writing="horizontal"] .quote-line + .quote-line {
+      margin-top: 0.55em;
+    }
+
+    html[data-writing="vertical"] .quote-text {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      max-height: min(64dvh, 580px);
+      max-width: 72vw;
+      overflow-x: auto;
+      padding: 8px 4px;
+    }
+
+    html[data-writing="horizontal"] .quote-text {
+      writing-mode: horizontal-tb;
+      max-width: min(82vw, 780px);
+      max-height: min(56dvh, 500px);
+      overflow-y: auto;
+      line-height: 1.95;
+    }
+
+    /* 出典ブロック */
+    .quote-meta {
+      display: flex;
+      gap: 10px;
+      color: var(--fg-muted);
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+      transition: opacity 0.35s ease;
+    }
+
+    .quote-meta.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    html[data-writing="vertical"] .quote-meta {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      gap: 12px;
+      border-right: 1px solid var(--border);
+      padding-right: 18px;
+      max-height: min(64dvh, 560px);
+    }
+
+    html[data-writing="horizontal"] .quote-meta {
+      writing-mode: horizontal-tb;
+      flex-direction: column;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 4px;
+    }
+
+    .site-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--fg-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .site-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--fg-subtle);
+      flex-shrink: 0;
+    }
+
+    .site-badge[data-site="narou"] .site-dot {
+      background: var(--badge-narou);
+    }
+
+    .site-badge[data-site="kakuyomu"] .site-dot {
+      background: var(--badge-kakuyomu);
+    }
+
+    .genre-tag {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 0.7rem;
+      color: var(--fg-subtle);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .work-link {
+      color: var(--fg-muted);
+      text-decoration: none;
+      transition: color 0.2s ease;
+      max-width: 100%;
+    }
+
+    .work-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .author-name {
+      color: var(--fg-subtle);
+      font-size: 0.8rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* コントロールパネル */
+    .controls-dock {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-wrap: nowrap;
+      width: max-content;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 10px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      opacity: 0.42;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      max-width: 96vw;
+    }
+
+    body:hover .controls-dock,
+    .controls-dock:hover,
+    .controls-dock:focus-within {
+      opacity: 1;
+    }
+
+    .ctrl-btn,
+    .ctrl-select {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--fg-muted);
+      font-family: system-ui, -apple-system, "Segoe UI", "Yu Gothic UI", sans-serif;
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover,
+    .ctrl-select:hover {
+      color: var(--fg);
+      background: rgba(128, 128, 128, 0.1);
+    }
+
+    .ctrl-btn.is-active {
+      color: var(--fg);
+      border-color: var(--border);
+      background: rgba(128, 128, 128, 0.12);
+    }
+
+    .ctrl-btn-primary {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .ctrl-btn.is-hidden {
+      display: none;
+    }
+
+    .ctrl-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .ctrl-select option {
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    /* 連文設定モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--modal-bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", "Yu Gothic UI", sans-serif;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .modal-section {
+      margin-bottom: 18px;
+    }
+
+    .modal-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--fg-muted);
+      margin-bottom: 8px;
+    }
+
+    .modal-hint {
+      font-size: 0.74rem;
+      color: var(--fg-subtle);
+      margin-top: 6px;
+    }
+
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .genre-chip {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--fg-muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .genre-chip:hover {
+      color: var(--fg);
+      border-color: var(--fg-muted);
+    }
+
+    .genre-chip.is-selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .tag-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.06);
+      color: var(--fg);
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    .tag-input:focus {
+      border-color: var(--accent);
+    }
+
+    .count-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-solid {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--fg-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    /* 下端の進捗バー */
+    .progress-track {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: transparent;
+      z-index: 30;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      opacity: 0.55;
+      transition: width 0.12s linear;
+    }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.8rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 60;
+    }
+
+    .toast.is-shown {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .status-note {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.75rem;
+      color: var(--fg-muted);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .status-note.is-shown {
+      opacity: 1;
+    }
+
+    /* キメラ連文モード（アナログ連続スクロール） */
+    .chimera-stage {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    html[data-mode="rensho"] .quote-frame {
+      display: none;
+    }
+
+    html[data-mode="rensho"] .chimera-stage {
+      display: flex;
+    }
+
+    .chimera-scroller {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      scroll-behavior: auto;
+      mask-image: linear-gradient(to left, transparent 0%, black 7%, black 93%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to left, transparent 0%, black 7%, black 93%, transparent 100%);
+    }
+
+    .chimera-scroller::-webkit-scrollbar {
+      display: none;
+    }
+
+    html[data-writing="vertical"] .chimera-scroller {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      width: 92vw;
+      height: min(64dvh, 520px);
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 8px 14vw;
+      font-size: clamp(1.15rem, 1.9vw, 1.55rem);
+      line-height: 2.15;
+      letter-spacing: 0.07em;
+    }
+
+    html[data-writing="horizontal"] .chimera-scroller {
+      writing-mode: horizontal-tb;
+      width: min(82vw, 760px);
+      height: min(64dvh, 540px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10vh 16px;
+      font-size: clamp(1.08rem, 1.7vw, 1.4rem);
+      line-height: 2.05;
+      letter-spacing: 0.05em;
+      mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%);
+    }
+
+    .chimera-para {
+      margin: 0;
+    }
+
+    html[data-writing="vertical"] .chimera-para + .chimera-para {
+      margin-right: 0.7em;
+    }
+
+    html[data-writing="horizontal"] .chimera-para + .chimera-para {
+      margin-top: 0.75em;
+    }
+
+    .chimera-sentence {
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      padding: 2px 1px;
+    }
+
+    .chimera-sentence:hover,
+    .chimera-sentence.is-focused {
+      background-color: rgba(128, 128, 128, 0.11);
+    }
+
+    .chimera-source-bar {
+      margin-top: 14px;
+      min-height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 0.76rem;
+      color: var(--fg-muted);
+      max-width: 88vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0.85;
+      transition: opacity 0.3s ease;
+    }
+
+    .chimera-source-bar.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .chimera-source-link {
+      color: var(--fg-muted);
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chimera-source-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 720px) {
+      .top-bar {
+        padding: 12px 16px;
+      }
+      .stage {
+        padding: 60px 18px 115px;
+      }
+      .quote-frame {
+        gap: 16px;
+      }
+      .ctrl-sep {
+        display: none;
+      }
+      .controls-dock {
+        width: auto;
+        flex-wrap: wrap;
+        border-radius: 18px;
+        padding: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span>一文の栞</span>
+      <span class="mode-pill" id="mode-pill">一文モード</span>
+    </div>
+    <div class="top-actions">
+      <button class="ctrl-btn" id="btn-copy" title="この文をコピー">コピー</button>
+      <button class="ctrl-btn" id="btn-meta-toggle" title="出典の表示/非表示">出典: 表示</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <article class="quote-frame" id="quote-frame">
+      <div class="quote-text" id="quote-text" title="クリックでコピー">小説の海から一文を掬い上げています……</div>
+      <aside class="quote-meta" id="quote-meta">
+        <span class="site-badge" id="site-badge" data-site="">
+          <span class="site-dot"></span>
+          <span id="site-name">読込中</span>
+        </span>
+        <span class="genre-tag" id="genre-tag"></span>
+        <a class="work-link" id="work-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <span class="author-name" id="author-name"></span>
+      </aside>
+    </article>
+
+    <!-- キメラ連文モード（無限に続く小説ストリーム） -->
+    <section class="chimera-stage" id="chimera-stage" aria-label="キメラ連文">
+      <div class="chimera-scroller" id="chimera-scroller"></div>
+      <div class="chimera-source-bar" id="chimera-source-bar">
+        <span class="site-badge" id="chimera-site-badge" data-site="">
+          <span class="site-dot"></span>
+          <span id="chimera-site-name">キメラ連文</span>
+        </span>
+        <a class="chimera-source-link" id="chimera-work-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <span class="author-name" id="chimera-author-name"></span>
+      </div>
+    </section>
+  </main>
+
+  <div class="status-note" id="status-note">次の文を取得しています…</div>
+  <div class="toast" id="toast">コピーしました</div>
+
+  <nav class="controls-dock" aria-label="表示コントロール">
+    <select class="ctrl-select" id="select-source" aria-label="対象サイト">
+      <option value="all">サイト: すべて</option>
+      <option value="narou">小説家になろう</option>
+      <option value="kakuyomu">カクヨム</option>
+    </select>
+
+    <button class="ctrl-btn" id="btn-mode" title="一文モード / 連文モードを切り替え">モード: 一文</button>
+    <button class="ctrl-btn" id="btn-rensho-settings" title="自動流し・ジャンル・タグを設定">⚙ 設定</button>
+
+    <span class="ctrl-sep"></span>
+
+    <select class="ctrl-select" id="select-interval" aria-label="自動流し間隔">
+      <option value="0">自動流し: 停止</option>
+      <option value="3000">自動: 3秒</option>
+      <option value="5000">自動: 5秒</option>
+      <option value="8000">自動: 8秒</option>
+      <option value="15000" selected>自動: 15秒</option>
+      <option value="30000">自動: 30秒</option>
+      <option value="60000">自動: 60秒</option>
+    </select>
+
+    <button class="ctrl-btn is-active" id="btn-writing" title="縦書き・横書きを切り替え">縦書き</button>
+    <button class="ctrl-btn" id="btn-theme" title="配色テーマを切り替え">生成り</button>
+
+    <span class="ctrl-sep"></span>
+
+    <button class="ctrl-btn ctrl-btn-primary" id="btn-next" title="次へ (Space / →)">次の一文 →</button>
+  </nav>
+
+  <!-- 設定モーダル -->
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">表示・絞り込み設定</h2>
+        <button class="ctrl-btn" id="btn-modal-close">✕</button>
+      </div>
+
+      <div class="modal-section">
+        <span class="modal-label">自動的に文を流す（オートフロー）</span>
+        <div class="count-row" id="autoflow-chips" style="flex-wrap: wrap;">
+          <button type="button" class="genre-chip" data-interval="0">停止（手動・ホイール）</button>
+          <button type="button" class="genre-chip" data-interval="3000">3秒ごと</button>
+          <button type="button" class="genre-chip" data-interval="5000">5秒ごと</button>
+          <button type="button" class="genre-chip" data-interval="8000">8秒ごと</button>
+          <button type="button" class="genre-chip" data-interval="15000">15秒ごと</button>
+          <button type="button" class="genre-chip" data-interval="30000">30秒ごと</button>
+        </div>
+        <p class="modal-hint">※停止中でも、マウスホイールを回すたびに新しいランダムな一文が生成されます。</p>
+      </div>
+
+      <div class="modal-section">
+        <span class="modal-label">ジャンル（複数選択可・未選択で全ジャンル）</span>
+        <div class="chip-grid" id="genre-chips"></div>
+      </div>
+
+      <div class="modal-section">
+        <label class="modal-label" for="input-tag">フリータグ / キーワード（任意）</label>
+        <input
+          type="text"
+          id="input-tag"
+          class="tag-input"
+          placeholder="例: 悪役令嬢、ダンジョン、青春、魔法"
+        />
+        <div class="chip-grid" style="margin-top: 8px;" id="quick-tags">
+          <button type="button" class="genre-chip quick-tag" data-tag="悪役令嬢">#悪役令嬢</button>
+          <button type="button" class="genre-chip quick-tag" data-tag="ダンジョン">#ダンジョン</button>
+          <button type="button" class="genre-chip quick-tag" data-tag="青春">#青春</button>
+          <button type="button" class="genre-chip quick-tag" data-tag="異世界転生">#異世界転生</button>
+          <button type="button" class="genre-chip quick-tag" data-tag="日常">#日常</button>
+        </div>
+        <p class="modal-hint">※キーワード指定時は、該当作品が少ない場合に取得に少し時間がかかることがあります。</p>
+      </div>
+
+      <div class="modal-section">
+        <span class="modal-label">一度に表示する文数（連文の長さ）</span>
+        <div class="count-row" id="count-chips">
+          <button type="button" class="genre-chip" data-count="2">2文</button>
+          <button type="button" class="genre-chip" data-count="3">3文</button>
+          <button type="button" class="genre-chip" data-count="4">4文</button>
+          <button type="button" class="genre-chip" data-count="5">5文</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" id="btn-settings-reset">すべてクリア</button>
+        <button type="button" class="btn-solid" id="btn-settings-apply">適用して次を表示</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <script>
+    const API_BASE = (location.hostname === "127.0.0.1" || location.hostname === "localhost")
+      ? ""
+      : "https://novel-quote-api.lucky712hobby.workers.dev";
+
+    const THEMES = [
+      { id: "kinari", label: "生成り" },
+      { id: "sumi", label: "墨" },
+      { id: "yoru", label: "夜" },
+    ];
+
+    function loadJson(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v ? JSON.parse(v) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    const VALID_INTERVALS = [0, 3000, 5000, 8000, 15000, 30000, 60000];
+    const rawInterval = Number(localStorage.getItem("nqv_interval") ?? "15000");
+
+    const state = {
+      source: localStorage.getItem("nqv_source") || "all",
+      mode: localStorage.getItem("nqv_mode") || "single",
+      genres: loadJson("nqv_genres", []),
+      tag: localStorage.getItem("nqv_tag") || "",
+      renshoCount: Number(localStorage.getItem("nqv_rensho_count") || "3"),
+      intervalMs: VALID_INTERVALS.includes(rawInterval) ? rawInterval : 15000,
+      writing: localStorage.getItem("nqv_writing") || "vertical",
+      themeIndex: Math.max(0, THEMES.findIndex((t) => t.id === (localStorage.getItem("nqv_theme") || "kinari"))),
+      showMeta: localStorage.getItem("nqv_show_meta") !== "false",
+      currentQuote: null,
+      isFetching: false,
+      lastTickAt: performance.now(),
+      catalogGenres: [],
+    };
+
+    const elFrame = document.getElementById("quote-frame");
+    const elText = document.getElementById("quote-text");
+    const elMeta = document.getElementById("quote-meta");
+    const elSiteBadge = document.getElementById("site-badge");
+    const elSiteName = document.getElementById("site-name");
+    const elGenreTag = document.getElementById("genre-tag");
+    const elWorkLink = document.getElementById("work-link");
+    const elAuthorName = document.getElementById("author-name");
+    const elProgress = document.getElementById("progress-fill");
+    const elStatus = document.getElementById("status-note");
+    const elToast = document.getElementById("toast");
+    const elModePill = document.getElementById("mode-pill");
+
+    const elChimeraScroller = document.getElementById("chimera-scroller");
+    const elChimeraSourceBar = document.getElementById("chimera-source-bar");
+    const elChimeraSiteBadge = document.getElementById("chimera-site-badge");
+    const elChimeraSiteName = document.getElementById("chimera-site-name");
+    const elChimeraWorkLink = document.getElementById("chimera-work-link");
+    const elChimeraAuthorName = document.getElementById("chimera-author-name");
+
+    const selectSource = document.getElementById("select-source");
+    const selectInterval = document.getElementById("select-interval");
+    const btnMode = document.getElementById("btn-mode");
+    const btnSettings = document.getElementById("btn-rensho-settings");
+    const btnWriting = document.getElementById("btn-writing");
+    const btnTheme = document.getElementById("btn-theme");
+    const btnNext = document.getElementById("btn-next");
+    const btnCopy = document.getElementById("btn-copy");
+    const btnMetaToggle = document.getElementById("btn-meta-toggle");
+
+    const modal = document.getElementById("settings-modal");
+    const btnModalClose = document.getElementById("btn-modal-close");
+    const elGenreChips = document.getElementById("genre-chips");
+    const elAutoflowChips = document.getElementById("autoflow-chips");
+    const inputTag = document.getElementById("input-tag");
+    const elCountChips = document.getElementById("count-chips");
+    const btnSettingsReset = document.getElementById("btn-settings-reset");
+    const btnSettingsApply = document.getElementById("btn-settings-apply");
+
+    function applyPreferences() {
+      document.documentElement.setAttribute("data-writing", state.writing);
+      document.documentElement.setAttribute("data-mode", state.mode);
+
+      btnWriting.textContent = state.writing === "vertical" ? "縦書き" : "横書き";
+      btnWriting.classList.toggle("is-active", state.writing === "vertical");
+
+      const isRensho = state.mode === "rensho";
+      btnMode.textContent = isRensho ? "モード: キメラ連文" : "モード: 一文";
+      btnMode.classList.toggle("is-active", isRensho);
+      btnNext.textContent = isRensho ? "文を継ぎ足す →" : "次の一文 →";
+
+      const filterCount = state.genres.length + (state.tag.trim() ? 1 : 0);
+      btnSettings.textContent = filterCount > 0 ? `⚙ 設定 (${filterCount})` : "⚙ 設定";
+
+      elModePill.textContent = isRensho
+        ? (filterCount > 0 ? "キメラ連文・絞込中" : "キメラ連文（無限小説）")
+        : (filterCount > 0 ? "一文モード・絞込中" : "一文モード");
+
+      const theme = THEMES[state.themeIndex] || THEMES[0];
+      document.documentElement.setAttribute("data-theme", theme.id);
+      btnTheme.textContent = theme.label;
+
+      elMeta.classList.toggle("is-hidden", !state.showMeta);
+      elChimeraSourceBar.classList.toggle("is-hidden", !state.showMeta);
+      btnMetaToggle.textContent = state.showMeta ? "出典: 表示" : "出典: 非表示";
+
+      selectSource.value = state.source;
+      selectInterval.value = String(state.intervalMs);
+    }
+
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.add("is-shown");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => elToast.classList.remove("is-shown"), 1800);
+    }
+
+    function renderQuote(data) {
+      state.currentQuote = data;
+      elFrame.classList.remove("is-visible");
+
+      setTimeout(() => {
+        elText.innerHTML = "";
+        const lines = Array.isArray(data.sentences) && data.sentences.length > 0
+          ? data.sentences
+          : [data.sentence];
+
+        for (const line of lines) {
+          const span = document.createElement("span");
+          span.className = "quote-line";
+          span.textContent = line;
+          elText.appendChild(span);
+        }
+
+        elSiteBadge.setAttribute("data-site", data.site_id || "");
+        elSiteName.textContent = data.site || "";
+        elGenreTag.textContent = data.genre_label && data.genre_label !== "総合" ? `[${data.genre_label}]` : "";
+
+        const epPart = data.episode_title ? `（${data.episode_title}）` : "";
+        elWorkLink.textContent = `${data.work_title || ""}${epPart}`;
+        elWorkLink.href = data.url || "#";
+        elAuthorName.textContent = data.author ? `著：${data.author}` : "";
+
+        elFrame.classList.add("is-visible");
+        state.lastTickAt = performance.now();
+        elProgress.style.width = "0%";
+      }, 240);
+    }
+
+    let activeController = null;
+    const history = [];
+    let historyIndex = -1;
+    const prefetchQueue = [];
+    let prefetchGen = 0;
+    let isPrefetching = false;
+
+    function buildApiParams() {
+      const params = new URLSearchParams({
+        source: state.source,
+        mode: state.mode,
+      });
+      if (state.genres.length > 0) params.set("genres", state.genres.join(","));
+      if (state.tag.trim()) params.set("tag", state.tag.trim());
+      if (state.mode === "rensho") {
+        params.set("count", String(state.renshoCount));
+      }
+      return params;
+    }
+
+    function resetPrefetch() {
+      prefetchGen += 1;
+      prefetchQueue.length = 0;
+    }
+
+    async function fillPrefetchQueue() {
+      if (isPrefetching || prefetchQueue.length >= 3) return;
+      isPrefetching = true;
+      const gen = prefetchGen;
+      try {
+        while (prefetchQueue.length < 3 && gen === prefetchGen) {
+          const res = await fetch(`${API_BASE}/api/quote?${buildApiParams().toString()}`, { cache: "no-store" });
+          if (!res.ok) break;
+          const data = await res.json();
+          if (gen !== prefetchGen) break;
+          if (data && data.sentence) {
+            prefetchQueue.push(data);
+          } else {
+            break;
+          }
+        }
+      } catch {
+        // バックグラウンド先読みの失敗は無視
+      } finally {
+        isPrefetching = false;
+      }
+    }
+
+    function showQuoteFromHistory(data) {
+      renderQuote(data);
+    }
+
+    function goPrevQuote() {
+      if (historyIndex > 0) {
+        historyIndex -= 1;
+        showQuoteFromHistory(history[historyIndex]);
+      }
+    }
+
+    async function fetchNextQuote(force = false) {
+      // 履歴を戻っていた場合はまず履歴を前進する
+      if (historyIndex >= 0 && historyIndex < history.length - 1) {
+        historyIndex += 1;
+        showQuoteFromHistory(history[historyIndex]);
+        return;
+      }
+
+      // 先読みキューがあれば即座に表示（待ち時間ゼロ）
+      if (prefetchQueue.length > 0) {
+        const nextItem = prefetchQueue.shift();
+        history.push(nextItem);
+        if (history.length > 60) history.shift();
+        historyIndex = history.length - 1;
+        renderQuote(nextItem);
+        fillPrefetchQueue();
+        return;
+      }
+
+      if (state.isFetching) {
+        if (!force) return;
+        if (activeController) activeController.abort();
+      }
+      state.isFetching = true;
+      const controller = new AbortController();
+      activeController = controller;
+      const timeoutId = setTimeout(() => controller.abort(), 16000);
+
+      elStatus.textContent = state.mode === "rensho" ? "次の連文を取得しています…" : "次の文を取得しています…";
+      elStatus.classList.add("is-shown");
+
+      try {
+        const res = await fetch(`${API_BASE}/api/quote?${buildApiParams().toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data && data.sentence) {
+          history.push(data);
+          if (history.length > 60) history.shift();
+          historyIndex = history.length - 1;
+          renderQuote(data);
+          fillPrefetchQueue();
+        }
+      } catch (err) {
+        if (err.name === "AbortError") {
+          if (activeController === controller) {
+            elStatus.textContent = "取得がタイムアウトしました。再度お試しください。";
+            setTimeout(() => elStatus.classList.remove("is-shown"), 2600);
+            state.isFetching = false;
+          }
+          return;
+        }
+        console.error(err);
+        elStatus.textContent = err.message || "取得に失敗しました。";
+        elStatus.classList.add("is-shown");
+        setTimeout(() => elStatus.classList.remove("is-shown"), 3200);
+        if (activeController === controller) state.isFetching = false;
+        return;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      if (activeController === controller) {
+        state.isFetching = false;
+        elStatus.classList.remove("is-shown");
+      }
+    }
+
+    function copyCurrentQuote() {
+      if (!state.currentQuote) return;
+      const text = `${state.currentQuote.sentence}\n―― ${state.currentQuote.work_title}（${state.currentQuote.author} / ${state.currentQuote.site}）`;
+      navigator.clipboard?.writeText(text).then(
+        () => showToast("本文と出典をコピーしました"),
+        () => showToast("コピーに失敗しました")
+      );
+    }
+
+    // 設定モーダル関連
+    let draftGenres = [];
+    let draftCount = 3;
+    let draftInterval = 15000;
+
+    async function loadGenres() {
+      try {
+        const res = await fetch(`${API_BASE}/api/genres`);
+        const data = await res.json();
+        state.catalogGenres = data.genres || [];
+      } catch {
+        state.catalogGenres = [];
+      }
+    }
+
+    function renderSettingsModal() {
+      for (const btn of elAutoflowChips.querySelectorAll(".genre-chip")) {
+        const iv = Number(btn.getAttribute("data-interval"));
+        btn.classList.toggle("is-selected", iv === draftInterval);
+      }
+
+      elGenreChips.innerHTML = "";
+      for (const g of state.catalogGenres) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "genre-chip" + (draftGenres.includes(g.id) ? " is-selected" : "");
+        btn.textContent = g.label;
+        btn.addEventListener("click", () => {
+          if (draftGenres.includes(g.id)) {
+            draftGenres = draftGenres.filter((x) => x !== g.id);
+          } else {
+            draftGenres = [...draftGenres, g.id];
+          }
+          renderSettingsModal();
+        });
+        elGenreChips.appendChild(btn);
+      }
+
+      for (const btn of elCountChips.querySelectorAll(".genre-chip")) {
+        const c = Number(btn.getAttribute("data-count"));
+        btn.classList.toggle("is-selected", c === draftCount);
+      }
+    }
+
+    function openSettingsModal() {
+      draftGenres = [...state.genres];
+      draftCount = state.renshoCount;
+      draftInterval = state.intervalMs;
+      inputTag.value = state.tag;
+      renderSettingsModal();
+      modal.classList.add("is-open");
+    }
+
+    function closeSettingsModal() {
+      modal.classList.remove("is-open");
+    }
+
+    elAutoflowChips.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-interval]");
+      if (!btn) return;
+      draftInterval = Number(btn.getAttribute("data-interval"));
+      renderSettingsModal();
+    });
+
+    elCountChips.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-count]");
+      if (!btn) return;
+      draftCount = Number(btn.getAttribute("data-count"));
+      renderSettingsModal();
+    });
+
+    document.getElementById("quick-tags").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tag]");
+      if (!btn) return;
+      inputTag.value = btn.getAttribute("data-tag") || "";
+    });
+
+    btnSettings.addEventListener("click", openSettingsModal);
+    btnModalClose.addEventListener("click", closeSettingsModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeSettingsModal();
+    });
+
+    btnSettingsReset.addEventListener("click", () => {
+      draftGenres = [];
+      draftCount = 3;
+      draftInterval = 15000;
+      inputTag.value = "";
+      renderSettingsModal();
+    });
+
+    // ===== キメラ連文モード（無限小説ストリーム & アナログスクロール） =====
+    let chimeraFetching = false;
+    let chimeraGen = 0;
+    let chimeraTargetScroll = 0;
+    let chimeraCurrentScroll = 0;
+    let chimeraParaSentenceCount = 0;
+    let chimeraCurrentPara = null;
+    let chimeraActiveQuote = null;
+
+    function updateChimeraSourceBar(item) {
+      if (!item) return;
+      chimeraActiveQuote = item;
+      elChimeraSiteBadge.setAttribute("data-site", item.site_id || "");
+      elChimeraSiteName.textContent = item.site || "";
+      const epPart = item.episode_title ? `（${item.episode_title}）` : "";
+      elChimeraWorkLink.textContent = `${item.work_title || ""}${epPart}`;
+      elChimeraWorkLink.href = item.url || "#";
+      elChimeraAuthorName.textContent = item.author ? `著：${item.author}` : "";
+    }
+
+    function appendChimeraItems(items) {
+      for (const item of items) {
+        const s = item.sentence.trim();
+        const isDialogue = s.startsWith("「") || s.startsWith("『");
+        if (
+          !chimeraCurrentPara ||
+          isDialogue ||
+          chimeraParaSentenceCount >= 3
+        ) {
+          chimeraCurrentPara = document.createElement("p");
+          chimeraCurrentPara.className = "chimera-para";
+          elChimeraScroller.appendChild(chimeraCurrentPara);
+          chimeraParaSentenceCount = 0;
+        }
+
+        const span = document.createElement("span");
+        span.className = "chimera-sentence";
+        // 段落の先頭（セリフ以外）には全角スペースで小説らしい字下げを付与
+        span.textContent = (chimeraParaSentenceCount === 0 && !isDialogue) ? `　${s}` : s;
+        span.addEventListener("mouseenter", () => updateChimeraSourceBar(item));
+        span.addEventListener("click", () => {
+          updateChimeraSourceBar(item);
+          const sel = window.getSelection()?.toString();
+          if (!sel) {
+            const text = `${item.sentence}\n―― ${item.work_title}（${item.author} / ${item.site}）`;
+            navigator.clipboard?.writeText(text).then(
+              () => showToast("この一文と出典をコピーしました"),
+              () => {}
+            );
+          }
+        });
+
+        chimeraCurrentPara.appendChild(span);
+        chimeraParaSentenceCount += 1;
+        if (isDialogue) {
+          // セリフは1段落として完結させ、次の文から新段落にする
+          chimeraCurrentPara = null;
+        }
+        if (!chimeraActiveQuote) {
+          updateChimeraSourceBar(item);
+        }
+      }
+    }
+
+    async function appendChimeraBatch(batchCount = 6) {
+      if (chimeraFetching) return;
+      chimeraFetching = true;
+      const gen = chimeraGen;
+      elStatus.textContent = "キメラ連文を紡いでいます…";
+      elStatus.classList.add("is-shown");
+
+      try {
+        const params = new URLSearchParams({
+          source: state.source,
+          count: String(batchCount),
+        });
+        if (state.genres.length > 0) params.set("genres", state.genres.join(","));
+        if (state.tag.trim()) params.set("tag", state.tag.trim());
+
+        const res = await fetch(`${API_BASE}/api/batch?${params.toString()}`, { cache: "no-store" });
+        const data = await res.json();
+        if (gen !== chimeraGen) return;
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          appendChimeraItems(data.items);
+        }
+      } catch (err) {
+        if (gen === chimeraGen) {
+          console.error(err);
+          elStatus.textContent = err.message || "取得に失敗しました。";
+          setTimeout(() => elStatus.classList.remove("is-shown"), 3000);
+        }
+        chimeraFetching = false;
+        return;
+      }
+
+      if (gen === chimeraGen) {
+        chimeraFetching = false;
+        elStatus.classList.remove("is-shown");
+      }
+    }
+
+    function resetChimeraStream() {
+      chimeraGen += 1;
+      chimeraFetching = false;
+      elChimeraScroller.innerHTML = "";
+      chimeraCurrentPara = null;
+      chimeraParaSentenceCount = 0;
+      chimeraActiveQuote = null;
+      chimeraTargetScroll = 0;
+      chimeraCurrentScroll = 0;
+      elChimeraScroller.scrollLeft = 0;
+      elChimeraScroller.scrollTop = 0;
+      if (state.mode === "rensho") {
+        appendChimeraBatch(8);
+      }
+    }
+
+    function getChimeraScrollBounds() {
+      if (state.writing === "vertical") {
+        const maxNeg = -(elChimeraScroller.scrollWidth - elChimeraScroller.clientWidth);
+        return { min: Math.min(0, maxNeg), max: 0, isVertical: true };
+      }
+      const maxPos = Math.max(0, elChimeraScroller.scrollHeight - elChimeraScroller.clientHeight);
+      return { min: 0, max: maxPos, isVertical: false };
+    }
+
+    function nudgeChimeraScroll(deltaForward) {
+      const b = getChimeraScrollBounds();
+      if (b.isVertical) {
+        chimeraTargetScroll = Math.max(b.min, Math.min(0, chimeraTargetScroll - deltaForward));
+      } else {
+        chimeraTargetScroll = Math.max(0, Math.min(b.max, chimeraTargetScroll + deltaForward));
+      }
+    }
+
+    function getAutoScrollSpeedPxPerSec(intervalMs) {
+      switch (intervalMs) {
+        case 3000: return 68;
+        case 5000: return 44;
+        case 8000: return 28;
+        case 15000: return 18;
+        case 30000: return 11;
+        case 60000: return 7;
+        default: return 0;
+      }
+    }
+
+    btnSettingsApply.addEventListener("click", () => {
+      state.genres = [...draftGenres];
+      state.tag = inputTag.value.trim();
+      state.renshoCount = draftCount;
+      state.intervalMs = draftInterval;
+      localStorage.setItem("nqv_genres", JSON.stringify(state.genres));
+      localStorage.setItem("nqv_tag", state.tag);
+      localStorage.setItem("nqv_rensho_count", String(state.renshoCount));
+      localStorage.setItem("nqv_interval", String(state.intervalMs));
+      state.lastTickAt = performance.now();
+      elProgress.style.width = "0%";
+      closeSettingsModal();
+      resetPrefetch();
+      applyPreferences();
+      if (state.mode === "rensho") {
+        resetChimeraStream();
+      } else {
+        fetchNextQuote(true);
+      }
+    });
+
+    // 基本イベント
+    selectSource.addEventListener("change", () => {
+      state.source = selectSource.value;
+      localStorage.setItem("nqv_source", state.source);
+      resetPrefetch();
+      if (state.mode === "rensho") {
+        resetChimeraStream();
+      } else {
+        fetchNextQuote(true);
+      }
+    });
+
+    btnMode.addEventListener("click", () => {
+      state.mode = state.mode === "single" ? "rensho" : "single";
+      localStorage.setItem("nqv_mode", state.mode);
+      resetPrefetch();
+      applyPreferences();
+      if (state.mode === "rensho") {
+        resetChimeraStream();
+      } else {
+        fetchNextQuote(true);
+      }
+    });
+
+    selectInterval.addEventListener("change", () => {
+      state.intervalMs = Number(selectInterval.value);
+      localStorage.setItem("nqv_interval", String(state.intervalMs));
+      state.lastTickAt = performance.now();
+      elProgress.style.width = "0%";
+    });
+
+    btnWriting.addEventListener("click", () => {
+      state.writing = state.writing === "vertical" ? "horizontal" : "vertical";
+      localStorage.setItem("nqv_writing", state.writing);
+      chimeraTargetScroll = 0;
+      chimeraCurrentScroll = 0;
+      elChimeraScroller.scrollLeft = 0;
+      elChimeraScroller.scrollTop = 0;
+      applyPreferences();
+    });
+
+    btnTheme.addEventListener("click", () => {
+      state.themeIndex = (state.themeIndex + 1) % THEMES.length;
+      localStorage.setItem("nqv_theme", THEMES[state.themeIndex].id);
+      applyPreferences();
+    });
+
+    btnMetaToggle.addEventListener("click", () => {
+      state.showMeta = !state.showMeta;
+      localStorage.setItem("nqv_show_meta", String(state.showMeta));
+      applyPreferences();
+    });
+
+    btnNext.addEventListener("click", () => {
+      if (state.mode === "rensho") {
+        appendChimeraBatch(5);
+        nudgeChimeraScroll(240);
+      } else {
+        fetchNextQuote(true);
+      }
+    });
+    btnCopy.addEventListener("click", copyCurrentQuote);
+    elText.addEventListener("click", () => {
+      const sel = window.getSelection()?.toString();
+      if (!sel) copyCurrentQuote();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (modal.classList.contains("is-open")) {
+        if (e.code === "Escape") closeSettingsModal();
+        return;
+      }
+      if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+      if (state.mode === "rensho") {
+        if (e.code === "Space" || e.code === "ArrowLeft" || e.code === "ArrowDown") {
+          e.preventDefault();
+          nudgeChimeraScroll(180);
+        } else if (e.code === "ArrowRight" || e.code === "ArrowUp") {
+          e.preventDefault();
+          nudgeChimeraScroll(-180);
+        }
+        return;
+      }
+      if (e.code === "Space" || e.code === "ArrowRight" || e.code === "ArrowDown") {
+        e.preventDefault();
+        fetchNextQuote(true);
+      } else if (e.code === "ArrowLeft" || e.code === "ArrowUp") {
+        e.preventDefault();
+        goPrevQuote();
+      }
+    });
+
+    // マウスホイール操作：
+    // - キメラ連文モード: Kindle/和書のようにアナログ的に連続スクロール（末尾に近づくと自動で次の小説の一文を継ぎ足す）
+    // - 一文モード: ホイール回転で次の文／前の文へ移動
+    let lastSingleWheelAt = 0;
+    window.addEventListener(
+      "wheel",
+      (e) => {
+        if (modal.classList.contains("is-open")) return;
+
+        if (state.mode === "rensho") {
+          const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : -e.deltaX;
+          if (Math.abs(delta) < 1) return;
+          e.preventDefault();
+          nudgeChimeraScroll(delta * 1.15);
+          return;
+        }
+
+        const now = performance.now();
+        if (now - lastSingleWheelAt < 280) return;
+        const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : -e.deltaX;
+        if (Math.abs(delta) < 6) return;
+
+        e.preventDefault();
+        lastSingleWheelAt = now;
+        if (delta > 0) {
+          fetchNextQuote(true);
+        } else {
+          goPrevQuote();
+        }
+      },
+      { passive: false }
+    );
+
+    let isTouchingChimera = false;
+    elChimeraScroller.addEventListener("touchstart", () => { isTouchingChimera = true; }, { passive: true });
+    elChimeraScroller.addEventListener("touchend", () => {
+      isTouchingChimera = false;
+      chimeraCurrentScroll = state.writing === "vertical" ? elChimeraScroller.scrollLeft : elChimeraScroller.scrollTop;
+      chimeraTargetScroll = chimeraCurrentScroll;
+    }, { passive: true });
+
+    let lastFrameTime = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.1, Math.max(0, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      if (state.mode === "rensho") {
+        elProgress.style.width = "0%";
+        if (!modal.classList.contains("is-open")) {
+          const b = getChimeraScrollBounds();
+          if (isTouchingChimera) {
+            chimeraCurrentScroll = b.isVertical ? elChimeraScroller.scrollLeft : elChimeraScroller.scrollTop;
+            chimeraTargetScroll = chimeraCurrentScroll;
+          } else {
+            // オートフロー有効時は滑らかに連続スクロール
+            if (state.intervalMs > 0) {
+              const speed = getAutoScrollSpeedPxPerSec(state.intervalMs);
+              nudgeChimeraScroll(speed * dt);
+            }
+            // アナログ慣性補間
+            chimeraCurrentScroll += (chimeraTargetScroll - chimeraCurrentScroll) * 0.18;
+            if (b.isVertical) {
+              elChimeraScroller.scrollLeft = chimeraCurrentScroll;
+            } else {
+              elChimeraScroller.scrollTop = chimeraCurrentScroll;
+            }
+          }
+          if (b.isVertical) {
+            const remaining = Math.abs(b.min - chimeraCurrentScroll);
+            if (!chimeraFetching && remaining < elChimeraScroller.clientWidth * 1.6) {
+              appendChimeraBatch(6);
+            }
+          } else {
+            const remaining = b.max - chimeraCurrentScroll;
+            if (!chimeraFetching && remaining < elChimeraScroller.clientHeight * 1.6) {
+              appendChimeraBatch(6);
+            }
+          }
+        }
+      } else if (state.intervalMs > 0 && state.currentQuote && !state.isFetching && !modal.classList.contains("is-open")) {
+        const elapsed = now - state.lastTickAt;
+        const ratio = Math.min(1, elapsed / state.intervalMs);
+        elProgress.style.width = `${(ratio * 100).toFixed(1)}%`;
+        if (elapsed >= state.intervalMs) {
+          state.lastTickAt = now;
+          fetchNextQuote();
+        }
+      } else {
+        elProgress.style.width = "0%";
+      }
+      requestAnimationFrame(tick);
+    }
+
+    applyPreferences();
+    loadGenres();
+    if (state.mode === "rensho") {
+      resetChimeraStream();
+    } else {
+      fetchNextQuote();
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

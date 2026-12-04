@@ -1,5 +1,21 @@
 [
   {
+    "id": "novel-quote-viewer",
+    "title": "一文の栞",
+    "subtitle": "小説家になろう・カクヨムからランダムな一文を切り取り、異なる作品同士が無限に連なるキメラ小説としても味わえる縦書き・明朝体ビューア",
+    "engine": "HTML5 + Cloudflare Workers",
+    "url": "./games/novel-quote-viewer/index.html",
+    "thumbnail": "./assets/novel-quote-viewer.png",
+    "controls": "ホイール / スワイプ: アナログ連続スクロール(キメラ連文) or 次の一文 | ⚙ 設定: 自動流し・ジャンル・タグ絞込 | [Space][→]: 次へ",
+    "platform_note": "📱 スマホ対応（縦画面・PCブラウザ両対応・インストール不要）",
+    "tags": [
+      "ツール",
+      "小説",
+      "読書",
+      "縦画面"
+    ]
+  },
+  {
     "id": "shimo-puyo",
     "title": "シモぷよ",
     "subtitle": "「う・ん・ち・こ・ま」をタテ・ヨコに並べて、うんち・うんこ・ちんこ・まんこ・ちんちん等の下ネタワードで連鎖消去する落ち物パズル！",
